@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema targetNamespace="urn:spec:dtp:v1.0"
+    xmlns:dtp="urn:spec:dtp:v1.0"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.0.0">
+
+    <!-- Root Observability Element -->
+    <xsd:element name="observability" type="dtp:ObservabilityType">
+        <xsd:annotation>
+            <xsd:documentation>Root element for Deep Thinking Protocol observability framework</xsd:documentation>
+        </xsd:annotation>
+    </xsd:element>
+
+    <!-- Observability Complex Type -->
+    <xsd:complexType name="ObservabilityType">
+        <xsd:sequence>
+            <xsd:element name="telemetry" type="dtp:TelemetryType"/>
+            <xsd:element name="tests" type="dtp:TestsType"/>
+            <xsd:element name="ci_integration" type="dtp:CIIntegrationType"/>
+        </xsd:sequence>
+        <xsd:attribute name="version" type="dtp:VersionType" use="required"/>
+    </xsd:complexType>
+
+    <!-- Telemetry Schema -->
+    <xsd:complexType name="TelemetryType">
+        <xsd:sequence>
+            <xsd:element name="session" type="dtp:MetricGroupType"/>
+            <xsd:element name="activation" type="dtp:MetricGroupType"/>
+            <xsd:element name="process" type="dtp:MetricGroupType"/>
+            <xsd:element name="questions" type="dtp:MetricGroupType"/>
+            <xsd:element name="analysis" type="dtp:MetricGroupType"/>
+            <xsd:element name="verification" type="dtp:MetricGroupType"/>
+            <xsd:element name="quality" type="dtp:MetricGroupType"/>
+            <xsd:element name="performance" type="dtp:MetricGroupType"/>
+            <xsd:element name="compliance" type="dtp:MetricGroupType"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="MetricGroupType">
+        <xsd:sequence>
+            <xsd:element name="metric" type="dtp:MetricType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="MetricType">
+        <xsd:simpleContent>
+            <xsd:extension base="xsd:string">
+                <xsd:attribute name="name" type="xsd:string" use="required"/>
+                <xsd:attribute name="type" type="dtp:MetricDataType" use="required"/>
+                <xsd:attribute name="required" type="xsd:boolean" use="optional" default="false"/>
+                <xsd:attribute name="min" type="xsd:string" use="optional"/>
+                <xsd:attribute name="max" type="xsd:string" use="optional"/>
+                <xsd:attribute name="values" type="xsd:string" use="optional"/>
+                <xsd:attribute name="element_type" type="dtp:MetricDataType" use="optional"/>
+                <xsd:attribute name="description" type="xsd:string" use="optional"/>
+            </xsd:extension>
+        </xsd:simpleContent>
+    </xsd:complexType>
+
+    <!-- Test Framework Schema -->
+    <xsd:complexType name="TestsType">
+        <xsd:sequence>
+            <xsd:element name="golden_tests" type="dtp:GoldenTestsType"/>
+            <xsd:element name="property_tests" type="dtp:PropertyTestsType"/>
+            <xsd:element name="regression_tests" type="dtp:RegressionTestsType"/>
+            <xsd:element name="drift_detection" type="dtp:DriftDetectionType"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="GoldenTestsType">
+        <xsd:sequence>
+            <xsd:element name="test_case" type="dtp:GoldenTestCaseType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="GoldenTestCaseType">
+        <xsd:sequence>
+            <xsd:element name="description" type="xsd:string"/>
+            <xsd:element name="input" type="dtp:TestInputType"/>
+            <xsd:element name="expected_outcomes" type="dtp:ExpectedOutcomesType"/>
+        </xsd:sequence>
+        <xsd:attribute name="id" type="xsd:ID" use="required"/>
+        <xsd:attribute name="category" type="dtp:TestCategoryType" use="required"/>
+        <xsd:attribute name="priority" type="dtp:TestPriorityType" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="TestInputType">
+        <xsd:sequence>
+            <xsd:element name="query" type="xsd:string"/>
+            <xsd:element name="context" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="ExpectedOutcomesType">
+        <xsd:sequence>
+            <xsd:element name="assert" type="dtp:AssertionType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="AssertionType">
+        <xsd:simpleContent>
+            <xsd:extension base="xsd:string">
+                <xsd:attribute name="xpath" type="xsd:string" use="required"/>
+            </xsd:extension>
+        </xsd:simpleContent>
+    </xsd:complexType>
+
+    <xsd:complexType name="PropertyTestsType">
+        <xsd:sequence>
+            <xsd:element name="property" type="dtp:PropertyTestType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="PropertyTestType">
+        <xsd:sequence>
+            <xsd:element name="description" type="xsd:string"/>
+            <xsd:element name="generator" type="dtp:GeneratorType"/>
+            <xsd:element name="invariant" type="dtp:InvariantType"/>
+        </xsd:sequence>
+        <xsd:attribute name="id" type="xsd:ID" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="GeneratorType">
+        <xsd:choice maxOccurs="unbounded">
+            <xsd:element name="complexity_range" type="dtp:RangeType"/>
+            <xsd:element name="domain_count" type="dtp:RangeType"/>
+            <xsd:element name="constraint_count" type="dtp:RangeType"/>
+            <xsd:element name="activation_trigger" type="xsd:string"/>
+            <xsd:element name="problem_type" type="xsd:string"/>
+            <xsd:element name="any_valid_input" type="xsd:string"/>
+        </xsd:choice>
+    </xsd:complexType>
+
+    <xsd:complexType name="RangeType">
+        <xsd:attribute name="min" type="xsd:integer" use="required"/>
+        <xsd:attribute name="max" type="xsd:integer" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="InvariantType">
+        <xsd:sequence>
+            <xsd:element name="condition" type="xsd:string"/>
+            <xsd:element name="assertion" type="xsd:string"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="RegressionTestsType">
+        <xsd:sequence>
+            <xsd:element name="test_case" type="dtp:RegressionTestCaseType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="RegressionTestCaseType">
+        <xsd:sequence>
+            <xsd:element name="description" type="xsd:string"/>
+            <xsd:element name="baseline" type="dtp:BaselineType"/>
+            <xsd:element name="alert_conditions" type="dtp:AlertConditionsType"/>
+        </xsd:sequence>
+        <xsd:attribute name="id" type="xsd:ID" use="required"/>
+        <xsd:attribute name="category" type="dtp:TestCategoryType" use="required"/>
+        <xsd:attribute name="priority" type="dtp:TestPriorityType" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="BaselineType">
+        <xsd:sequence>
+            <xsd:element name="metric" type="dtp:BaselineMetricType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="BaselineMetricType">
+        <xsd:attribute name="name" type="xsd:string" use="required"/>
+        <xsd:attribute name="threshold" type="xsd:string" use="required"/>
+        <xsd:attribute name="operator" type="dtp:ComparisonOperatorType" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="AlertConditionsType">
+        <xsd:sequence>
+            <xsd:element name="condition" type="dtp:AlertConditionType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="AlertConditionType">
+        <xsd:attribute name="metric" type="xsd:string" use="required"/>
+        <xsd:attribute name="change_percent" type="xsd:decimal" use="required"/>
+        <xsd:attribute name="direction" type="dtp:ChangeDirectionType" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="DriftDetectionType">
+        <xsd:sequence>
+            <xsd:element name="statistical_monitors" type="dtp:StatisticalMonitorsType"/>
+            <xsd:element name="alert_policies" type="dtp:AlertPoliciesType"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="StatisticalMonitorsType">
+        <xsd:sequence>
+            <xsd:element name="monitor" type="dtp:MonitorType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="MonitorType">
+        <xsd:attribute name="metric" type="xsd:string" use="required"/>
+        <xsd:attribute name="method" type="dtp:StatisticalMethodType" use="required"/>
+        <xsd:attribute name="threshold" type="xsd:decimal" use="required"/>
+        <xsd:attribute name="window_size" type="xsd:positiveInteger" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="AlertPoliciesType">
+        <xsd:sequence>
+            <xsd:element name="policy" type="dtp:PolicyType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="PolicyType">
+        <xsd:sequence>
+            <xsd:element name="condition" type="xsd:string"/>
+            <xsd:element name="action" type="xsd:string"/>
+            <xsd:element name="notification" type="xsd:string"/>
+        </xsd:sequence>
+        <xsd:attribute name="name" type="xsd:string" use="required"/>
+        <xsd:attribute name="severity" type="dtp:SeverityType" use="required"/>
+    </xsd:complexType>
+
+    <!-- CI Integration Schema -->
+    <xsd:complexType name="CIIntegrationType">
+        <xsd:sequence>
+            <xsd:element name="validation_pipeline" type="dtp:ValidationPipelineType"/>
+            <xsd:element name="deployment_gates" type="dtp:DeploymentGatesType"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="ValidationPipelineType">
+        <xsd:sequence>
+            <xsd:element name="stage" type="dtp:StageType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="StageType">
+        <xsd:sequence>
+            <xsd:element name="command" type="xsd:string"/>
+            <xsd:element name="success_criteria" type="xsd:string"/>
+        </xsd:sequence>
+        <xsd:attribute name="name" type="xsd:string" use="required"/>
+        <xsd:attribute name="order" type="xsd:positiveInteger" use="required"/>
+    </xsd:complexType>
+
+    <xsd:complexType name="DeploymentGatesType">
+        <xsd:sequence>
+            <xsd:element name="gate" type="dtp:GateType" maxOccurs="unbounded"/>
+        </xsd:sequence>
+    </xsd:complexType>
+
+    <xsd:complexType name="GateType">
+        <xsd:sequence>
+            <xsd:element name="criteria" type="xsd:string" maxOccurs="unbounded"/>
+        </xsd:sequence>
+        <xsd:attribute name="name" type="xsd:string" use="required"/>
+        <xsd:attribute name="type" type="dtp:GateTypeEnum" use="required"/>
+    </xsd:complexType>
+
+    <!-- Simple Types and Enumerations -->
+    <xsd:simpleType name="VersionType">
+        <xsd:restriction base="xsd:string">
+            <xsd:pattern value="\d+\.\d+\.\d+"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="MetricDataType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="string"/>
+            <xsd:enumeration value="integer"/>
+            <xsd:enumeration value="decimal"/>
+            <xsd:enumeration value="boolean"/>
+            <xsd:enumeration value="datetime"/>
+            <xsd:enumeration value="array"/>
+            <xsd:enumeration value="object"/>
+            <xsd:enumeration value="enum"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="TestCategoryType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="high_complexity"/>
+            <xsd:enumeration value="medium_complexity"/>
+            <xsd:enumeration value="low_complexity"/>
+            <xsd:enumeration value="performance"/>
+            <xsd:enumeration value="quality"/>
+            <xsd:enumeration value="compliance"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="TestPriorityType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="critical"/>
+            <xsd:enumeration value="important"/>
+            <xsd:enumeration value="optional"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="ComparisonOperatorType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="greater_than"/>
+            <xsd:enumeration value="greater_equal"/>
+            <xsd:enumeration value="less_than"/>
+            <xsd:enumeration value="less_equal"/>
+            <xsd:enumeration value="equal"/>
+            <xsd:enumeration value="not_equal"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="ChangeDirectionType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="increase"/>
+            <xsd:enumeration value="decrease"/>
+            <xsd:enumeration value="both"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="StatisticalMethodType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="z_score"/>
+            <xsd:enumeration value="kolmogorov_smirnov"/>
+            <xsd:enumeration value="mann_whitney_u"/>
+            <xsd:enumeration value="chi_square"/>
+            <xsd:enumeration value="t_test"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="SeverityType">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="low"/>
+            <xsd:enumeration value="medium"/>
+            <xsd:enumeration value="high"/>
+            <xsd:enumeration value="critical"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="GateTypeEnum">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="mandatory"/>
+            <xsd:enumeration value="advisory"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+</xsd:schema>

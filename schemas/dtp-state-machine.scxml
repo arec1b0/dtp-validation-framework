@@ -1,0 +1,478 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scxml xmlns="http://www.w3.org/2005/07/scxml" 
+       xmlns:dtp="urn:spec:dtp:v1.0"
+       version="1.0" 
+       initial="Initialize"
+       name="DeepThinkingProtocol"
+       datamodel="ecmascript">
+
+  <!-- Data Model for Telemetry and State -->
+  <datamodel>
+    <data id="telemetry">
+      {
+        "session_id": "",
+        "start_time": "",
+        "current_phase": "",
+        "question_count": 0,
+        "verification_checks": 0,
+        "inconsistencies": 0,
+        "token_budget_used": 0,
+        "complexity_scores": {},
+        "information_gain": [],
+        "phase_durations": {},
+        "axiom_violations": [],
+        "quality_metrics": {}
+      }
+    </data>
+    <data id="config">
+      {
+        "question_min": 30,
+        "verification_min": 10,
+        "complexity_scale_max": 5,
+        "centrality_scale_max": 3,
+        "max_iterations": 3,
+        "quality_threshold": 0.85
+      }
+    </data>
+    <data id="context">
+      {
+        "user_query": "",
+        "complexity_assessment": 0,
+        "activation_trigger": "",
+        "categories": [],
+        "current_category": "",
+        "question_allocation": {},
+        "analysis_results": {}
+      }
+    </data>
+  </datamodel>
+
+  <!-- Initialize State -->
+  <state id="Initialize">
+    <onentry>
+      <script>
+        telemetry.session_id = "DTP-" + Date.now();
+        telemetry.start_time = new Date().toISOString();
+        telemetry.current_phase = "Initialize";
+        console.log("Deep Thinking Protocol initialized:", telemetry.session_id);
+      </script>
+      <send event="telemetry.phase_start" target="#_external">
+        <param name="phase" expr="'Initialize'"/>
+        <param name="timestamp" expr="telemetry.start_time"/>
+      </send>
+    </onentry>
+
+    <!-- Check activation conditions -->
+    <transition cond="context.activation_trigger !== ''" target="Assess" event="activate">
+      <log expr="'Activation trigger detected: ' + context.activation_trigger"/>
+    </transition>
+
+    <!-- Fallback to standard processing -->
+    <transition event="fallback" target="StandardProcess">
+      <log expr="'Falling back to standard process'"/>
+    </transition>
+  </state>
+
+  <!-- Assessment and Strategy Formation -->
+  <state id="Assess">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Assessment";
+        telemetry.phase_durations.assessment_start = Date.now();
+      </script>
+      <send event="telemetry.phase_start" target="#_external">
+        <param name="phase" expr="'Assessment'"/>
+      </send>
+    </onentry>
+
+    <!-- Parallel assessment tasks -->
+    <parallel>
+      <state id="AnalyzeProblem">
+        <onentry>
+          <script>
+            // Analyze problem complexity and identify categories
+            context.categories = [];
+            context.question_allocation = {};
+          </script>
+        </onentry>
+        <transition event="problem.analyzed" target="ComplexityScoring"/>
+      </state>
+
+      <state id="ComplexityScoring">
+        <onentry>
+          <script>
+            // Calculate complexity scores for each category
+            for (let category of context.categories) {
+              let complexity = Math.min(5, Math.max(1, category.complexity || 3));
+              let centrality = Math.min(3, Math.max(1, category.centrality || 2));
+              let minQuestions = 2 + complexity + centrality;
+              context.question_allocation[category.name] = minQuestions;
+              telemetry.complexity_scores[category.name] = {
+                complexity: complexity,
+                centrality: centrality,
+                min_questions: minQuestions
+              };
+            }
+          </script>
+        </onentry>
+        <transition event="complexity.scored" target="StrategyFormation"/>
+      </state>
+
+      <state id="StrategyFormation">
+        <onentry>
+          <script>
+            // Ensure minimum 30 questions across all categories
+            let totalQuestions = Object.values(context.question_allocation)
+              .reduce((sum, q) => sum + q, 0);
+            if (totalQuestions < config.question_min) {
+              let deficit = config.question_min - totalQuestions;
+              // Distribute additional questions proportionally
+              let categories = Object.keys(context.question_allocation);
+              categories.forEach((cat, idx) => {
+                context.question_allocation[cat] += Math.floor(deficit / categories.length);
+              });
+            }
+          </script>
+        </onentry>
+        <transition event="strategy.formed" target="Dialogue"/>
+      </state>
+    </parallel>
+
+    <onExit>
+      <script>
+        telemetry.phase_durations.assessment = Date.now() - telemetry.phase_durations.assessment_start;
+      </script>
+    </onExit>
+  </state>
+
+  <!-- Structured Self-Dialogue -->
+  <state id="Dialogue">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Structured Self-Dialogue";
+        telemetry.phase_durations.dialogue_start = Date.now();
+        telemetry.question_count = 0;
+      </script>
+      <send event="telemetry.phase_start" target="#_external">
+        <param name="phase" expr="'Structured Self-Dialogue'"/>
+      </send>
+    </onentry>
+
+    <!-- Question Generation Loop -->
+    <state id="GenerateQuestions">
+      <onentry>
+        <send event="question.generate" delay="100ms"/>
+      </onentry>
+
+      <transition event="question.asked" target="ProcessAnswer">
+        <script>
+          telemetry.question_count++;
+        </script>
+      </transition>
+    </state>
+
+    <state id="ProcessAnswer">
+      <onentry>
+        <script>
+          // Calculate information gain from the answer
+          let infoGain = Math.random() * 0.8 + 0.2; // Simulate info gain 0.2-1.0
+          telemetry.information_gain.push(infoGain);
+        </script>
+      </onentry>
+
+      <!-- Continue if more questions needed or high information gain -->
+      <transition cond="telemetry.question_count &lt; config.question_min || 
+                       telemetry.information_gain[telemetry.information_gain.length-1] > 0.6"
+                 target="GenerateQuestions" event="continue">
+        <log expr="'Continuing dialogue, questions: ' + telemetry.question_count"/>
+      </transition>
+
+      <!-- Move to analysis if minimum reached and diminishing returns -->
+      <transition cond="telemetry.question_count >= config.question_min" 
+                 target="AnalyticalFramework" event="sufficient">
+        <log expr="'Sufficient questions asked: ' + telemetry.question_count"/>
+      </transition>
+    </state>
+
+    <onExit>
+      <script>
+        telemetry.phase_durations.dialogue = Date.now() - telemetry.phase_durations.dialogue_start;
+      </script>
+      <send event="telemetry.questions_completed" target="#_external">
+        <param name="count" expr="telemetry.question_count"/>
+      </send>
+    </onExit>
+  </state>
+
+  <!-- Three-Level Analytical Framework -->
+  <state id="AnalyticalFramework">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Three-Level Analysis";
+        telemetry.phase_durations.analysis_start = Date.now();
+      </script>
+      <send event="telemetry.phase_start" target="#_external">
+        <param name="phase" expr="'Three-Level Analysis'"/>
+      </send>
+    </onentry>
+
+    <parallel>
+      <!-- Factual Analysis -->
+      <state id="FactualAnalysis">
+        <onentry>
+          <script>
+            context.analysis_results.factual = {
+              goals_clarified: false,
+              requirements_identified: false,
+              data_gathered: false,
+              constraints_defined: false,
+              assumptions_separated: false
+            };
+          </script>
+        </onentry>
+        <transition event="factual.complete" target="FactualComplete"/>
+        <state id="FactualComplete" final="true"/>
+      </state>
+
+      <!-- Methodological Analysis -->
+      <state id="MethodologicalAnalysis">
+        <onentry>
+          <script>
+            context.analysis_results.methodological = {
+              methods_identified: false,
+              frameworks_selected: false,
+              processes_defined: false,
+              alternatives_evaluated: false,
+              precedents_reviewed: false
+            };
+          </script>
+        </onentry>
+        <transition event="methodological.complete" target="MethodologicalComplete"/>
+        <state id="MethodologicalComplete" final="true"/>
+      </state>
+
+      <!-- Contextual Analysis -->
+      <state id="ContextualAnalysis">
+        <onentry>
+          <script>
+            context.analysis_results.contextual = {
+              ecosystem_mapped: false,
+              dependencies_identified: false,
+              stakeholders_analyzed: false,
+              implications_assessed: false,
+              trends_considered: false
+            };
+          </script>
+        </onentry>
+        <transition event="contextual.complete" target="ContextualComplete"/>
+        <state id="ContextualComplete" final="true"/>
+      </state>
+    </parallel>
+
+    <transition target="ProblemIdentification" event="analysis.framework.complete">
+      <script>
+        telemetry.phase_durations.analysis = Date.now() - telemetry.phase_durations.analysis_start;
+      </script>
+    </transition>
+  </state>
+
+  <!-- Proactive Problem Identification -->
+  <state id="ProblemIdentification">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Problem Identification";
+        telemetry.phase_durations.problem_id_start = Date.now();
+        telemetry.inconsistencies = 0;
+      </script>
+      <send event="telemetry.phase_start" target="#_external">
+        <param name="phase" expr="'Problem Identification'"/>
+      </send>
+    </onentry>
+
+    <!-- Check for various issue types -->
+    <parallel>
+      <state id="CheckIncompletenesss">
+        <transition event="incompleteness.found" target="LogIssue">
+          <script>telemetry.inconsistencies++;</script>
+        </transition>
+        <transition event="incompleteness.clear" target="IncompletenessClear"/>
+        <state id="IncompletenessClear" final="true"/>
+      </state>
+
+      <state id="CheckContradictions">
+        <transition event="contradiction.found" target="LogIssue">
+          <script>telemetry.inconsistencies++;</script>
+        </transition>
+        <transition event="contradiction.clear" target="ContradictionClear"/>
+        <state id="ContradictionClear" final="true"/>
+      </state>
+
+      <state id="CheckEdgeCases">
+        <transition event="edge_case.found" target="LogIssue"/>
+        <transition event="edge_case.clear" target="EdgeCaseClear"/>
+        <state id="EdgeCaseClear" final="true"/>
+      </state>
+
+      <state id="LogIssue">
+        <onentry>
+          <log expr="'Issue identified and logged'"/>
+        </onentry>
+        <transition event="issue.logged" target="IssueClear"/>
+        <state id="IssueClear" final="true"/>
+      </state>
+    </parallel>
+
+    <transition target="Verification" event="problem.identification.complete">
+      <script>
+        telemetry.phase_durations.problem_identification = Date.now() - telemetry.phase_durations.problem_id_start;
+      </script>
+    </transition>
+  </state>
+
+  <!-- Verification Phase -->
+  <state id="Verification">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Verification";
+        telemetry.phase_durations.verification_start = Date.now();
+        telemetry.verification_checks = 0;
+      </script>
+      <send event="telemetry.phase_start" target="#_external">
+        <param name="phase" expr="'Verification'"/>
+      </send>
+    </onentry>
+
+    <state id="RunVerificationChecks">
+      <onentry>
+        <send event="verification.check" delay="50ms"/>
+      </onentry>
+
+      <transition event="check.completed" target="EvaluateCheck">
+        <script>
+          telemetry.verification_checks++;
+        </script>
+      </transition>
+    </state>
+
+    <state id="EvaluateCheck">
+      <!-- Continue if more checks needed -->
+      <transition cond="telemetry.verification_checks &lt; config.verification_min"
+                 target="RunVerificationChecks" event="continue">
+        <log expr="'Continuing verification, checks: ' + telemetry.verification_checks"/>
+      </transition>
+
+      <!-- Quality gate check -->
+      <transition cond="telemetry.verification_checks >= config.verification_min"
+                 target="QualityGate" event="sufficient">
+        <log expr="'Sufficient verification checks: ' + telemetry.verification_checks"/>
+      </transition>
+    </state>
+
+    <state id="QualityGate">
+      <onentry>
+        <script>
+          // Calculate overall quality score
+          let completeness = Math.min(1.0, telemetry.question_count / config.question_min);
+          let consistency = Math.max(0.0, 1.0 - (telemetry.inconsistencies / 10));
+          let verification = Math.min(1.0, telemetry.verification_checks / config.verification_min);
+          
+          telemetry.quality_metrics = {
+            completeness: completeness,
+            consistency: consistency,
+            verification: verification,
+            overall: (completeness + consistency + verification) / 3
+          };
+        </script>
+      </onentry>
+
+      <!-- Pass quality gate -->
+      <transition cond="telemetry.quality_metrics.overall >= config.quality_threshold"
+                 target="Complete" event="quality.pass">
+        <log expr="'Quality gate passed: ' + telemetry.quality_metrics.overall"/>
+      </transition>
+
+      <!-- Fail quality gate - iterate -->
+      <transition cond="telemetry.quality_metrics.overall &lt; config.quality_threshold"
+                 target="Iterate" event="quality.fail">
+        <log expr="'Quality gate failed: ' + telemetry.quality_metrics.overall"/>
+      </transition>
+    </state>
+
+    <onExit>
+      <script>
+        telemetry.phase_durations.verification = Date.now() - telemetry.phase_durations.verification_start;
+      </script>
+    </onExit>
+  </state>
+
+  <!-- Iteration State for Quality Improvement -->
+  <state id="Iterate">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Iteration";
+        if (!telemetry.iteration_count) telemetry.iteration_count = 0;
+        telemetry.iteration_count++;
+      </script>
+    </onentry>
+
+    <!-- Return to dialogue for more questions if needed -->
+    <transition cond="telemetry.quality_metrics.completeness &lt; config.quality_threshold"
+               target="Dialogue" event="iterate.dialogue">
+      <log expr="'Iterating back to dialogue for completeness'"/>
+    </transition>
+
+    <!-- Return to problem identification if consistency issues -->
+    <transition cond="telemetry.quality_metrics.consistency &lt; config.quality_threshold"
+               target="ProblemIdentification" event="iterate.problems">
+      <log expr="'Iterating back to problem identification for consistency'"/>
+    </transition>
+
+    <!-- Max iterations reached - proceed anyway -->
+    <transition cond="telemetry.iteration_count >= config.max_iterations"
+               target="Complete" event="max.iterations">
+      <log expr="'Maximum iterations reached, proceeding to completion'"/>
+    </transition>
+  </state>
+
+  <!-- Standard Process Fallback -->
+  <state id="StandardProcess">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Standard Process";
+      </script>
+      <log expr="'Using standard thinking process'"/>
+    </onentry>
+    <transition event="standard.complete" target="Complete"/>
+  </state>
+
+  <!-- Completion State -->
+  <state id="Complete">
+    <onentry>
+      <script>
+        telemetry.current_phase = "Complete";
+        telemetry.end_time = new Date().toISOString();
+        telemetry.total_duration = Date.now() - new Date(telemetry.start_time).getTime();
+      </script>
+      <send event="telemetry.session_complete" target="#_external">
+        <param name="session_id" expr="telemetry.session_id"/>
+        <param name="duration" expr="telemetry.total_duration"/>
+        <param name="quality_score" expr="telemetry.quality_metrics.overall"/>
+        <param name="question_count" expr="telemetry.question_count"/>
+        <param name="verification_checks" expr="telemetry.verification_checks"/>
+        <param name="inconsistencies" expr="telemetry.inconsistencies"/>
+      </send>
+      <log expr="'Deep Thinking Protocol completed successfully'"/>
+    </onentry>
+
+    <!-- Final state -->
+    <transition target="Final" event="finalize"/>
+  </state>
+
+  <!-- Final State -->
+  <final id="Final">
+    <onentry>
+      <log expr="'Deep Thinking Protocol session ended'"/>
+    </onentry>
+  </final>
+
+</scxml>
